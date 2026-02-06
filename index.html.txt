@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SleepTimer | Precision Shutdown Tool</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --cashapp: #00d632;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --error: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.1) 0%, transparent 40%);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        nav {
+            padding: 2rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero {
+            padding: 6rem 0;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .badge {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            padding: 0.5rem 1rem;
+            border-radius: 99px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        h1 {
+            font-size: 4rem;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gate-container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            max-width: 400px;
+            width: 100%;
+            margin-top: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .captcha-visual {
+            background: #0f172a;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+        }
+
+        .captcha-visual::before {
+            content: "|||||||||||||||||||||||||||||||||||||";
+            position: absolute;
+            color: rgba(59, 130, 246, 0.05);
+            font-size: 30px;
+            letter-spacing: 2px;
+            pointer-events: none;
+            transform: rotate(-5deg);
+        }
+
+        .equation-text {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 4px;
+            z-index: 1;
+            user-select: none;
+            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.4));
+        }
+
+        .captcha-input {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .captcha-input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        #main-content {
+            display: none;
+            width: 100%;
+            animation: fadeIn 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            cursor: pointer;
+            text-decoration: none;
+            padding: 1rem 2.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            outline: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-download {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-download:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-donate {
+            background: var(--cashapp);
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 214, 50, 0.2);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; opacity: 0; visibility: hidden;
+            transition: 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: #1e293b; padding: 3rem; border-radius: 24px;
+            max-width: 450px; width: 90%; text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .features {
+            padding: 4rem 0 8rem 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--card-bg); padding: 2.5rem; border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px);
+            text-align: left;
+        }
+
+        #toast {
+            position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #334155; color: white; padding: 12px 24px; border-radius: 12px;
+            display: flex; align-items: center; gap: 12px; z-index: 3000; transition: 0.3s;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 768px) { h1 { font-size: 2.5rem; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <nav>
+            <div class="logo">
+                <i data-lucide="power"></i> SleepTimer
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
+                Verified Release
+            </div>
+        </nav>
+
+        <section class="hero">
+            <span class="badge">Advanced Shutdown Utility</span>
+            <h1>Hardware efficient. <br>System controlled.</h1>
+            
+            <!-- Logic Gate -->
+            <div class="gate-container" id="gate">
+                <h3 style="margin-bottom: 0.5rem;">Security Check</h3>
+                <p style="color: var(--text-dim); font-size: 0.85rem;">Solve this simple math problem to access the download.</p>
+                
+                <div class="captcha-visual">
+                    <div class="equation-text" id="equation">0 + 0</div>
+                </div>
+
+                <input type="number" id="captchaInput" class="captcha-input" placeholder="Result">
+                
+                <button id="verifyBtn" class="btn btn-download" style="width: 100%; justify-content: center;" onclick="verifyGate()">
+                    Verify Access
+                </button>
+                
+                <p id="errorMessage" style="color: var(--error); font-size: 0.8rem; margin-top: 10px; display: none;">Incorrect. Refreshing...</p>
+            </div>
+
+            <!-- Main Download Content -->
+            <div id="main-content">
+                <div class="cta-group">
+                    <!-- Using a relative path that points to the root directory for better stability -->
+                    <a href="sleeptimer.exe" class="btn btn-download" download="sleeptimer.exe">
+                        <i data-lucide="download"></i> Download
+                    </a>
+                    <button class="btn btn-donate" onclick="toggleModal(true)">
+                        <i data-lucide="heart"></i> Donate
+                    </button>
+                </div>
+
+                <section class="features">
+                    <div class="feature-card">
+                        <i data-lucide="timer" size="32" style="color: var(--primary); margin-bottom: 1rem; display: block;"></i>
+                        <h3>Set & Forget</h3>
+                        <p>Input your desired time and start the countdown. The app executes a clean system shutdown at zero.</p>
+                    </div>
+                    <div class="feature-card">
+                        <i data-lucide="cpu" size="32" style="color: var(--primary); margin-bottom: 1rem; display: block;"></i>
+                        <h3>Native Execution</h3>
+                        <p>Built to interface directly with Windows power management for a reliable shutdown every time.</p>
+                    </div>
+                    <div class="feature-card">
+                        <i data-lucide="shield-check" size="32" style="color: var(--primary); margin-bottom: 1rem; display: block;"></i>
+                        <h3>Verified Safe</h3>
+                        <p>Standalone tool with no installation. No telemetry or background tracking, guaranteed.</p>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <footer>
+            <p>&copy; 2026 SleepTimer. Created by Sawyer.</p>
+        </footer>
+    </div>
+
+    <!-- Donation Modal -->
+    <div class="modal-overlay" id="donateModal" onclick="toggleModal(false)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-icon"><i data-lucide="coins" size="48" style="color: var(--cashapp);"></i></div>
+            <h2 style="margin: 1rem 0;">Support SleepTimer</h2>
+            <div style="background: rgba(0, 0, 0, 0.2); padding: 1rem; border-radius: 12px; font-family: monospace; font-size: 1.5rem; display: flex; justify-content: space-between; align-items: center; margin: 1.5rem 0;">
+                <span>$1234Sawyer</span>
+                <i data-lucide="copy" style="cursor: pointer; color: var(--text-dim);" onclick="copyTag()"></i>
+            </div>
+            <button class="btn btn-download" style="width: 100%; justify-content: center; margin-bottom: 1rem;" onclick="openCashApp()">Open CashApp</button>
+            <button class="btn" style="width: 100%; justify-content: center; background: transparent; color: var(--text-dim);" onclick="toggleModal(false)">Close</button>
+        </div>
+    </div>
+
+    <div id="toast">
+        <i data-lucide="check" style="color: var(--cashapp)"></i> Copied to clipboard!
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let correctAnswer = 0;
+        let attemptCount = 0;
+
+        function generateProblem() {
+            const num1 = Math.floor(Math.random() * 12) + 1;
+            const num2 = Math.floor(Math.random() * 12) + 1;
+            const ops = ['+', '-', '*'];
+            const op = ops[Math.floor(Math.random() * ops.length)];
+            
+            let equation = "";
+            if (op === '+') {
+                correctAnswer = num1 + num2;
+                equation = `${num1} + ${num2}`;
+            } else if (op === '-') {
+                const high = Math.max(num1, num2);
+                const low = Math.min(num1, num2);
+                correctAnswer = high - low;
+                equation = `${high} - ${low}`;
+            } else {
+                const s1 = Math.floor(Math.random() * 5) + 1;
+                const s2 = Math.floor(Math.random() * 10) + 1;
+                correctAnswer = s1 * s2;
+                equation = `${s1} × ${s2}`;
+            }
+            
+            document.getElementById('equation').innerText = equation;
+        }
+
+        function verifyGate() {
+            const val = parseInt(document.getElementById('captchaInput').value);
+            const errorMsg = document.getElementById('errorMessage');
+            const btn = document.getElementById('verifyBtn');
+            
+            if (val === correctAnswer) {
+                document.getElementById('gate').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                attemptCount++;
+                errorMsg.style.display = 'block';
+                document.getElementById('captchaInput').value = "";
+                
+                if (attemptCount >= 3) {
+                    btn.disabled = true;
+                    btn.innerText = "Locked (Wait 3s)";
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerText = "Verify Access";
+                        attemptCount = 0;
+                        generateProblem();
+                    }, 3000);
+                } else {
+                    generateProblem();
+                }
+            }
+        }
+
+        generateProblem();
+
+        function toggleModal(show) {
+            document.getElementById('donateModal').classList.toggle('active', show);
+        }
+
+        function copyTag() {
+            const tag = '$1234Sawyer';
+            const el = document.createElement('textarea');
+            el.value = tag;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            document.getElementById('toast').classList.add('show');
+            setTimeout(() => document.getElementById('toast').classList.remove('show'), 2500);
+        }
+
+        function openCashApp() {
+            window.open('https://cash.app/$1234Sawyer', '_blank');
+        }
+
+        document.getElementById('captchaInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') verifyGate();
+        });
+    </script>
+</body>
+</html>
